@@ -43,7 +43,7 @@ namespace AriaEditor.UI
 			Save(true);
 		}
 
-		internal void Remove(int index)
+		public void Remove(int index)
 		{
 			if (index == 0 || !Exists(index))
 				return;
