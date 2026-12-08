@@ -11,36 +11,65 @@ Shader "Hidden/Aria/PostProcessing/Distortion"
 
 		Pass
 		{
-			Name "Distortion"
+			Name "Distortion1"
 
 			Blend One Zero
 			ZWrite Off
 			ZTest Always
 
 			HLSLPROGRAM
+			#define DISTORT_TARGET_COUNT 1
 			#pragma vertex Vert
 			#pragma fragment frag
+			#include "Distortion.hlsl"
+			ENDHLSL
+		}
 
-			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-			#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/CommonMaterial.hlsl"
-			#include "Packages/com.unity.render-pipelines.universal/Shaders/PostProcessing/Common.hlsl"
+		Pass
+		{
+			Name "Distortion2"
 
-			TEXTURE2D(_DistortionNormalTexture);
-			SAMPLER(sampler_DistortionNormalTexture);
-			float4 _DistortionNormalTexture_TexelSize;
+			Blend One Zero
+			ZWrite Off
+			ZTest Always
 
-			TEXTURE2D_X(_CameraColorTexture);
-			SAMPLER(sampler_CameraColorTexture);
+			HLSLPROGRAM
+			#define DISTORT_TARGET_COUNT 2
+			#pragma vertex Vert
+			#pragma fragment frag
+			#include "Distortion.hlsl"
+			ENDHLSL
+		}
 
-			float _DistortionPower;
+		Pass
+		{
+			Name "Distortion3"
 
-			half4 frag(Varyings i) : SV_Target
-			{
-				float2 distNormal = SAMPLE_TEXTURE2D_LOD(_DistortionNormalTexture, sampler_DistortionNormalTexture, i.texcoord, 0).xy * 2 - 1;
-				float2 uv = i.texcoord + (distNormal * _DistortionPower);
-				half4 color = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_PointClamp, uv, 0);
-				return color;
-			}
+			Blend One Zero
+			ZWrite Off
+			ZTest Always
+
+			HLSLPROGRAM
+			#define DISTORT_TARGET_COUNT 3
+			#pragma vertex Vert
+			#pragma fragment frag
+			#include "Distortion.hlsl"
+			ENDHLSL
+		}
+
+		Pass
+		{
+			Name "Distortion4"
+
+			Blend One Zero
+			ZWrite Off
+			ZTest Always
+
+			HLSLPROGRAM
+			#define DISTORT_TARGET_COUNT 4
+			#pragma vertex Vert
+			#pragma fragment frag
+			#include "Distortion.hlsl"
 			ENDHLSL
 		}
 	}

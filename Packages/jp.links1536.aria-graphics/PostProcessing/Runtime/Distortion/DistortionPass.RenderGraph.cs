@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
@@ -18,8 +19,38 @@ namespace Aria.Rendering.Universal.PostProcessing.Distortion
 		class DistortionApplyPassData
 		{
 			internal float DistortionPower;
-			internal TextureHandle SourceColor;
 			internal Material Material;
+			internal int TargetCount;
+			internal readonly TextureHandle[] Sources = new TextureHandle[MaxTargetsPerPass];
+		}
+
+		struct DistortionTarget
+		{
+			internal TextureHandle Source;
+			internal TextureHandle Destination;
+			internal bool HasGlobalTexture;
+			internal int GlobalTextureId;
+		}
+
+		readonly List<DistortionTarget> m_Targets = new List<DistortionTarget>();
+
+		TextureHandle AddTarget(RenderGraph renderGraph, TextureHandle source, int globalTextureId)
+		{
+			if (!source.IsValid())
+				return source;
+
+			var desc = source.GetDescriptor(renderGraph);
+			desc.name += " After Distortion";
+			var destination = renderGraph.CreateTexture(desc);
+
+			m_Targets.Add(new DistortionTarget
+			{
+				Source = source,
+				Destination = destination,
+				HasGlobalTexture = true,
+				GlobalTextureId = globalTextureId,
+			});
+			return destination;
 		}
 
 		public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -110,63 +141,62 @@ namespace Aria.Rendering.Universal.PostProcessing.Distortion
 				builder.SetGlobalTextureAfterPass(distortionMarkColorTexture, DistortionNormalTextureId);
 			}
 
-			// SetRenderFunc 内でのグローバルの書き換えがあるので、一応パスを分けておく
-			using (var builder = renderGraph.AddRasterRenderPass<DistortionApplyPassData>("Distortion Apply", out var passData))
+			var extraInputsData = frameData.GetOrCreate<ExtraInputsResourceData>();
+
+			// 歪ませるテクスチャの一覧を作る。先頭は常にシーン色
+			m_Targets.Clear();
+			m_Targets.Add(new DistortionTarget
 			{
-				var source = resourceData.cameraOpaqueTexture;
-				var destination = resourceData.activeColorTexture;
+				Source = resourceData.cameraOpaqueTexture,
+				Destination = resourceData.activeColorTexture,
+			});
 
-				passData.SourceColor = source;
-				passData.DistortionPower = distortionVolume.Intensity;
-				passData.Material = ariaProcessResourceData.DistortionMaterial;
-
-				builder.SetRenderAttachment(destination, 0, AccessFlags.Write);
-
-				builder.AllowPassCulling(false);
-				builder.AllowGlobalStateModification(true);
-				builder.SetRenderFunc<DistortionApplyPassData>(static (passData, context) =>
-				{
-					context.cmd.SetGlobalFloat(DistortionPowerId, passData.DistortionPower);
-					Blitter.BlitTexture(context.cmd, passData.SourceColor, Vector2.one, passData.Material, 0);
-				});
+			// シーン色以外に歪ませるテクスチャを登録する（増やす場合はここに追加する）
+			if (extraInputsData != null)
+			{
+				if (extraInputsData.CharacterMask.IsValid())
+					extraInputsData.CharacterMask = AddTarget(renderGraph, extraInputsData.CharacterMask, CharacterMask.CharacterMaskPass.CharacterMaskTextureId);
 			}
 
-
-			var extraInputsData = frameData.GetOrCreate<ExtraInputsResourceData>();
-			if (extraInputsData == null)
-				return;
-
-			// キャラクターマスクも歪ませる必要がある
-			// TODO: シーンと合わせて1パスでまとめて処理する形にする
-			if (extraInputsData.CharacterMask.IsValid())
+			// MRTの上限ごとに描画を分ける (1度に4枚までのため)
+			int targetCount = m_Targets.Count;
+			for (int start = 0; start < targetCount; start += MaxTargetsPerPass)
 			{
-				using (var builder = renderGraph.AddRasterRenderPass<DistortionApplyPassData>("Distortion Apply (CharacterMask)", out var passData))
+				int count = Mathf.Min(MaxTargetsPerPass, targetCount - start);
+
+				using (var builder = renderGraph.AddRasterRenderPass<DistortionApplyPassData>($"Distortion Apply {start / MaxTargetsPerPass}", out var passData))
 				{
-					var source = extraInputsData.CharacterMask;
-
-					var desc = source.GetDescriptor(renderGraph);
-					desc.name += " After Distortion";
-					var destination = renderGraph.CreateTexture(desc);
-					extraInputsData.CharacterMask = destination;
-
-					passData.SourceColor = source;
 					passData.DistortionPower = distortionVolume.Intensity;
 					passData.Material = ariaProcessResourceData.DistortionMaterial;
+					passData.TargetCount = count;
 
-					builder.SetRenderAttachment(destination, 0, AccessFlags.Write);
-					builder.UseTexture(passData.SourceColor, AccessFlags.Read);
+					for (int i = 0; i < count; i++)
+					{
+						var target = m_Targets[start + i];
+						passData.Sources[i] = target.Source;
+
+						builder.UseTexture(target.Source, AccessFlags.Read);
+						builder.SetRenderAttachment(target.Destination, i, AccessFlags.Write);
+						if (target.HasGlobalTexture)
+							builder.SetGlobalTextureAfterPass(target.Destination, target.GlobalTextureId);
+					}
 
 					builder.AllowPassCulling(false);
 					builder.AllowGlobalStateModification(true);
 					builder.SetRenderFunc<DistortionApplyPassData>(static (passData, context) =>
 					{
-						context.cmd.SetGlobalFloat(DistortionPowerId, passData.DistortionPower);
-						Blitter.BlitTexture(context.cmd, passData.SourceColor, Vector2.one, passData.Material, 0);
+						var cmd = context.cmd;
+						cmd.SetGlobalFloat(DistortionPowerId, passData.DistortionPower);
+
+						// 全ての入力をグローバルテクスチャで渡す
+						for (int i = 0; i < passData.TargetCount; i++)
+							cmd.SetGlobalTexture(TargetTextureIds[i], passData.Sources[i]);
+
+						// 枚数に対応するPassで描画する
+						CoreUtils.DrawFullScreen(cmd, passData.Material, null, passData.TargetCount - 1);
 					});
-					builder.SetGlobalTextureAfterPass(extraInputsData.CharacterMask, CharacterMask.CharacterMaskPass.CharacterMaskTextureId);
 				}
 			}
-
 		}
 	}
 }

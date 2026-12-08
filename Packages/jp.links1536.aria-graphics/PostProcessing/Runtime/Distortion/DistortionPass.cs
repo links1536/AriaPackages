@@ -24,6 +24,18 @@ namespace Aria.Rendering.Universal.PostProcessing.Distortion
 
 		static readonly int DistortionPowerId = Shader.PropertyToID("_DistortionPower");
 
+		// 1パスで同時に歪ませられるテクスチャの最大枚数（MRT）。超えた分は複数パスに分ける
+		const int MaxTargetsPerPass = 4;
+
+		// 各入力のグローバルテクスチャ（パス内の並び順）
+		static readonly int[] TargetTextureIds =
+		{
+			Shader.PropertyToID("_DistortTexture0"),
+			Shader.PropertyToID("_DistortTexture1"),
+			Shader.PropertyToID("_DistortTexture2"),
+			Shader.PropertyToID("_DistortTexture3"),
+		};
+
 		MaterialPropertyBlock m_Properties;
 
 		public DistortionPass()
