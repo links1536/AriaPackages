@@ -1,0 +1,20 @@
+{
+    "name": "Aria.UI.Editor",
+    "rootNamespace": "AriaEditor.UI",
+    "references": [
+        "GUID:66268ecb2e0b2554ba062140c0f9981f",
+        "GUID:2bafac87e7f4b9b418d9448d219b01ab",
+        "GUID:343deaaf83e0cee4ca978e7df0b80d21"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
