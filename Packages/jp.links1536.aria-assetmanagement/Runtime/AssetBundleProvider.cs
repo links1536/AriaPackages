@@ -103,8 +103,12 @@ namespace Aria.AssetManagement
 
 		public IReadOnlyList<string> GetDownloadableBundleNames()
 		{
+			var bundleNames = AllBundleNames;
+			if (bundleNames == null)
+				return System.Array.Empty<string>();
+
 			var bundleNameList = new List<string>();
-			foreach (var bundleName in AllBundleNames)
+			foreach (var bundleName in bundleNames)
 			{
 				if (!m_BundleInfos.TryGetValue(bundleName, out var bundleInfo))
 					continue;
