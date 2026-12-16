@@ -47,12 +47,12 @@ namespace Aria.Logging
 			LogDirectory = UnityEngine.Application.persistentDataPath;
 #endif
 
-			m_LoggerFactory = LoggerFactory.Create(LoggingBuilder);
+			m_LoggerFactory = LoggerFactory.Create(LoggingBuild);
 			m_Logger = m_LoggerFactory.CreateLogger(string.Empty);
 			UnityEngine.Debug.Log($"LoggerFactoryを作成");
 		}
 
-		public static void LoggingBuilder(ILoggingBuilder builder)
+		public static void LoggingBuild(ILoggingBuilder builder)
 		{
 #if DEBUG
 			var minLevel = LogLevel.Trace;
