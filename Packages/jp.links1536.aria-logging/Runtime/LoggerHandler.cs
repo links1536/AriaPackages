@@ -47,31 +47,33 @@ namespace Aria.Logging
 			LogDirectory = UnityEngine.Application.persistentDataPath;
 #endif
 
-			m_LoggerFactory = LoggerFactory.Create(builder =>
-			{
-#if DEBUG
-				var minLevel = LogLevel.Trace;
-#else
-				var minLevel = LogLevel.Information;
-#endif
-				builder
-				.ClearProviders()
-				.SetMinimumLevel(minLevel)
-				.AddZLoggerUnityDebug(option =>
-				{
-					option.UseFormatter(() => new UnityLogPlainTextFormatter());
-				})
-				.AddZLoggerRollingFile(option =>
-				{
-					// 従来の形式のログをファイルに吐き出す設定
-					option.UseFormatter(() => new MultiLinePlainTextFormatter());
-					option.FilePathSelector = static (timestamp, sequenceNumber) => $"{LogDirectory}/Logs/{timestamp:yyyy-MM-dd}_{sequenceNumber}.txt";
-					option.RollingInterval = ZLogger.Providers.RollingInterval.Month;
-					option.TimeProvider = new JstTimeProvider();
-				});
-			});
+			m_LoggerFactory = LoggerFactory.Create(LoggingBuilder);
 			m_Logger = m_LoggerFactory.CreateLogger(string.Empty);
 			UnityEngine.Debug.Log($"LoggerFactoryを作成");
+		}
+
+		public static void LoggingBuilder(ILoggingBuilder builder)
+		{
+#if DEBUG
+			var minLevel = LogLevel.Trace;
+#else
+			var minLevel = LogLevel.Information;
+#endif
+			builder
+			.ClearProviders()
+			.SetMinimumLevel(minLevel)
+			.AddZLoggerUnityDebug(option =>
+			{
+				option.UseFormatter(() => new UnityLogPlainTextFormatter());
+			})
+			.AddZLoggerRollingFile(option =>
+			{
+				// 従来の形式のログをファイルに吐き出す設定
+				option.UseFormatter(() => new MultiLinePlainTextFormatter());
+				option.FilePathSelector = static (timestamp, sequenceNumber) => $"{LogDirectory}/Logs/{timestamp:yyyy-MM-dd}_{sequenceNumber}.txt";
+				option.RollingInterval = ZLogger.Providers.RollingInterval.Month;
+				option.TimeProvider = new JstTimeProvider();
+			});
 		}
 
 		public static ILogger CreateLogger<T>()
