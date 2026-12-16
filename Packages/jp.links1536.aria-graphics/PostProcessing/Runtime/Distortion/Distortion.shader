@@ -19,7 +19,7 @@ Shader "Hidden/Aria/PostProcessing/Distortion"
 
 			HLSLPROGRAM
 			#define DISTORT_TARGET_COUNT 1
-			#pragma vertex Vert
+			#pragma vertex vert
 			#pragma fragment frag
 			#include "Distortion.hlsl"
 			ENDHLSL
@@ -35,7 +35,7 @@ Shader "Hidden/Aria/PostProcessing/Distortion"
 
 			HLSLPROGRAM
 			#define DISTORT_TARGET_COUNT 2
-			#pragma vertex Vert
+			#pragma vertex vert
 			#pragma fragment frag
 			#include "Distortion.hlsl"
 			ENDHLSL
@@ -51,7 +51,7 @@ Shader "Hidden/Aria/PostProcessing/Distortion"
 
 			HLSLPROGRAM
 			#define DISTORT_TARGET_COUNT 3
-			#pragma vertex Vert
+			#pragma vertex vert
 			#pragma fragment frag
 			#include "Distortion.hlsl"
 			ENDHLSL
@@ -67,7 +67,7 @@ Shader "Hidden/Aria/PostProcessing/Distortion"
 
 			HLSLPROGRAM
 			#define DISTORT_TARGET_COUNT 4
-			#pragma vertex Vert
+			#pragma vertex vert
 			#pragma fragment frag
 			#include "Distortion.hlsl"
 			ENDHLSL

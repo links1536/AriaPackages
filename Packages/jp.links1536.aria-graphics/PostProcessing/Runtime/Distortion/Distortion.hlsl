@@ -29,10 +29,32 @@ struct FragOutput
 #endif
 };
 
-FragOutput frag(Varyings i)
+
+Varyings vert(Attributes input)
 {
-	float2 distNormal = SAMPLE_TEXTURE2D_LOD(_DistortionNormalTexture, sampler_DistortionNormalTexture, i.texcoord, 0).xy * 2 - 1;
-	float2 uv = i.texcoord + (distNormal * _DistortionPower);
+	Varyings output = (Varyings)0;
+	UNITY_SETUP_INSTANCE_ID(input);
+	UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+#if SHADER_API_GLES
+	float4 pos = input.positionOS;
+	float2 uv = input.uv;
+#else
+	float4 pos = GetFullScreenTriangleVertexPosition(input.vertexID);
+	float2 uv = GetFullScreenTriangleTexCoord(input.vertexID);
+#endif
+
+	output.positionCS = pos;
+	output.texcoord = (uv);
+	//output.texcoord = DYNAMIC_SCALING_APPLY_SCALEBIAS(uv);
+
+	return output;
+}
+
+FragOutput frag(Varyings input)
+{
+	float2 distNormal = SAMPLE_TEXTURE2D_LOD(_DistortionNormalTexture, sampler_DistortionNormalTexture, input.texcoord, 0).xy * 2 - 1;
+	float2 uv = input.texcoord + (distNormal * _DistortionPower);
 
 	FragOutput output = (FragOutput)0;
 	output.target0 = SAMPLE_TEXTURE2D_LOD(_DistortTexture0, sampler_PointClamp, uv, 0);
